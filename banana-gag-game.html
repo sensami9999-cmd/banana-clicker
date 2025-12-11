@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Banana Clicker — Admin Special Edition</title>
+<style>
+:root{
+  --bg:#071227;--card:rgba(255,255,255,0.03);--muted:#98a8be;--accent:#ffd166;--glass:rgba(255,255,255,0.02);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#041126,#071827);color:#eaf2ff}
+.wrap{max-width:1200px;margin:20px auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{margin:0;font-size:20px}
+.row{display:flex;gap:12px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+.main{display:flex;gap:16px}
+.left{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px}
+.banana-btn{width:260px;height:260px;border-radius:50%;display:grid;place-items:center;font-size:96px;cursor:pointer;border:6px solid rgba(255,255,255,0.06);background:linear-gradient(180deg,#fffbea,#fff0b3);box-shadow:0 12px 40px rgba(0,0,0,0.6);transition:transform .06s ease}
+.banana-btn:active{transform:scale(.97)}
+.stats{display:flex;gap:10px;margin-top:6px}
+.stat{background:var(--glass);padding:10px 12px;border-radius:10px;font-size:14px;color:var(--muted)}
+.progress{width:100%;max-width:500px}
+.bar{height:14px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0%;transition:width .12s linear;background:linear-gradient(90deg,var(--accent),#ff9f1c)}
+.right{width:380px;display:flex;flex-direction:column;gap:12px}
+.equipped-area{display:flex;gap:12px;align-items:center}
+.equipped-thumb{width:72px;height:72px;border-radius:12px;display:grid;place-items:center;font-size:36px;background:linear-gradient(90deg,#fff,#ffd)}
+.inventory{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.skin-card{background:var(--glass);padding:8px;border-radius:10px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.skin-thumb{width:46px;height:46px;border-radius:8px;display:grid;place-items:center;font-size:20px}
+.muted{color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,0.65);display:none;align-items:center;justify-content:center;padding:18px;z-index:80}
+.modal .panel{width:100%;max-width:1100px;height:84vh;background:linear-gradient(180deg,#081424,#071226);border-radius:12px;padding:12px;overflow:auto}
+.skins-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.skin-tile{background:var(--glass);padding:8px;border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.skin-tile.equipped{outline:3px solid rgba(255,209,102,0.12)}
+#confetti{position:fixed;left:50%;top:20%;transform:translate(-50%,-20%);pointer-events:none;z-index:90}
+.small{font-size:13px}
+html,body,*{user-select:none;-webkit-user-select:none;-ms-user-select:none}
+img,button,div,span{-webkit-user-drag:none;user-drag:none}
+@media(max-width:920px){.main{flex-direction:column}.right{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="row">
+<h1>🍌 Banana Clicker — Special Admin Edition</h1>
+<div style="display:flex;gap:8px;align-items:center">
+<button id="open-skins" class="card" style="cursor:pointer;padding:8px 12px">Skins</button>
+<button id="reset" class="card" style="cursor:pointer;padding:8px 12px">Reset</button>
+</div>
+</header>
+
+<main class="main">
+<section class="left card">
+<div id="banana" class="banana-btn" title="Klick mich!">🍌</div>
+<div class="stats">
+<div class="stat">Clicks: <strong id="clicks">0</strong></div>
+<div class="stat">Nächster Drop bei: <strong id="next-threshold">10000</strong></div>
+<div class="stat">Drops erhalten: <strong id="drops">0</strong></div>
+</div>
+<div class="progress">
+<div class="small muted">Fortschritt zum nächsten Drop</div>
+<div class="bar" style="margin-top:8px"><i id="bar"></i></div>
+<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)"><span id="to-next">0 / 10000</span><span id="owned-count">Skins (unique): 0</span></div>
+</div>
+<div style="margin-top:10px;color:var(--muted);font-size:13px">Skins werden lokal gespeichert (localStorage). Duplicates möglich.</div>
+</section>
+
+<aside class="right">
+<div class="card">
+<div class="muted">Aktuell ausgerüstet</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+<div style="display:flex;gap:12px;align-items:center">
+<div id="equipped-thumb" class="equipped-thumb">🍌</div>
+<div>
+<div id="equipped-name">Standard Banana</div>
+<div class="muted small">ID: <span id="equipped-id">—</span></div>
+</div>
+</div>
+<div>
+<button id="open-collection" class="card" style="cursor:pointer;padding:8px 12px">Sammlung</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="muted">Schnellzugriff</div>
+<div id="quick-inv" style="margin-top:8px" class="inventory"></div>
+</div>
+
+<div class="card muted small" style="padding:12px;text-align:left">
+<div style="font-weight:600;margin-bottom:6px">Hinweis</div>
+<div>Erster Drop bei 10.000 Klicks, jeder weitere +10.000. Duplicates sind möglich; Seltenheitsverteilung implementiert.</div>
+</div>
+</aside>
+</main>
+</div>
+
+<div id="modal" class="modal"><div class="panel card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+<h3 style="margin:0">Alle Skins</h3>
+<div style="display:flex;gap:8px">
+<button id="close-modal" class="card" style="cursor:pointer;padding:8px 12px">Schließen</button>
+<button id="convert-dupes" class="card" style="cursor:pointer;padding:8px 12px">Duplikate → Coins</button>
+</div>
+</div>
+<div class="muted">Klicke auf einen Skin, um ihn auszurüsten.</div>
+<div style="height:10px"></div>
+<div id="skins-grid" class="skins-grid"></div>
+</div></div>
+
+<canvas id="confetti" width="900" height="300"></canvas>
+
+<script>
+/**********************
+ * SETTINGS
+ **********************/
+const INCREMENT=10000,TOTAL_SKINS=1000,SPECIAL_SKINS=10;
+const RARITY_BUCKETS=[
+{name:'legendary',count:10,weight:1},
+{name:'epic',count:40,weight:4},
+{name:'rare',count:100,weight:10},
+{name:'uncommon',count:250,weight:25},
+{name:'common',count:600,weight:60}
+];
+const STORAGE={clicks:'banana_clicks_v4',owned:'banana_owned_v4',equipped:'banana_equipped_v4',dropsGiven:'banana_drops_v4',coins:'banana_coins_v4'};
+
+/**********************
+ * STATE
+ **********************/
+let clicks=Number(localStorage.getItem(STORAGE.clicks)||0);
+let owned=JSON.parse(localStorage.getItem(STORAGE.owned)||'{}');
+let equipped=localStorage.getItem(STORAGE.equipped)||'';
+let dropsGiven=Number(localStorage.getItem(STORAGE.dropsGiven)||0);
+let coins=Number(localStorage.getItem(STORAGE.coins)||0);
+let isAdmin=false;
+
+/**********************
+ * RARITY RANGES
+ **********************/
+const rarityRanges=[];
+(function(){let start=1;for(const b of RARITY_BUCKETS){rarityRanges.push({name:b.name,from:start,to:start+b.count-1,weight:b.weight});start+=b.count;}})();
+
+/**********************
+ * DOM refs
+ **********************/
+const banana=document.getElementById('banana'),clicksEl=document.getElementById('clicks'),bar=document.getElementById('bar'),toNext=document.getElementById('to-next'),nextThresholdEl=document.getElementById('next-threshold'),ownedCountEl=document.getElementById('owned-count'),dropsEl=document.getElementById('drops');
+const skinsGrid=document.getElementById('skins-grid'),modal=document.getElementById('modal'),openSkinsBtn=document.getElementById('open-skins'),closeModalBtn=document.getElementById('close-modal'),quickInv=document.getElementById('quick-inv'),equippedName=document.getElementById('equipped-name'),equippedThumb=document.getElementById('equipped-thumb'),equippedIdEl=document.getElementById('equipped-id'),openCollectionBtn=document.getElementById('open-collection'),convertDupesBtn=document.getElementById('convert-dupes'),resetBtn=document.getElementById('reset');
+
+/**********************
+ * HELPERS
+ **********************/
+function format(n){return n.toLocaleString();}
+function nextThresholdForDrop(indexZeroBased){return(indexZeroBased+1)*INCREMENT;}
+function getCurrentNextThreshold(){return(dropsGiven+1)*INCREMENT;}
+function saveAll(){localStorage.setItem(STORAGE.clicks,String(clicks));localStorage.setItem(STORAGE.owned,JSON.stringify(owned));localStorage.setItem(STORAGE.equipped,equipped||'');localStorage.setItem(STORAGE.dropsGiven,String(dropsGiven));localStorage.setItem(STORAGE.coins,String(coins));}
+
+/**********************
+ * SKIN DATA
+ **********************/
+function skinData(id){const padded=String(id).padStart(4,'0');const name=`Banana Skin #${padded}`;const hue=(id*137)%360;const pattern=['Striped','Speckled','Neon','Glow','Classic','Polka'][id%6];const rarity=getRarityForId(id);return{id,name,hue,pattern,rarity};}
+function getRarityForId(id){for(const r of rarityRanges)if(id>=r.from&&id<=r.to)return r.name;return'common';}
+function pickRarityByWeight(){const weighted=rarityRanges.map(r=>({name:r.name,weight:r.weight}));let totalWeight=weighted.reduce((s,w)=>s+w.weight,0);let r=Math.random()*totalWeight;for(const w of weighted){if(r<w.weight)return w.name;r-=w.weight;}return weighted[weighted.length-1].name;}
+function pickRandomIdFromRarity(rarityName){const range=rarityRanges.find(r=>r.name===rarityName);if(!range)return Math.floor(Math.random()*TOTAL_SKINS)+1;const offset=Math.floor(Math.random()*(range.to-range.from+1));return range.from+offset;}
+
+/**********************
+ * DROPS
+ **********************/
+function checkForDrops(prev,newC){while(newC>=getCurrentNextThreshold())awardDrop();}
+function awardDrop(){dropsGiven++;const rarity=pickRarityByWeight();const id=pickRandomIdFromRarity(rarity);const prev=Number(owned[id]||0);owned[id]=prev+1;equipped=String(id);playConfetti();showPopup(`Neue Skin erhalten: ${skinData(id).name} (${rarity}) — Kopien: ${owned[id]}`);saveAll();renderAll();}
+
+/**********************
+ * RENDER
+ **********************/
+function renderStats(){clicksEl.textContent=format(clicks);const nextThresh=getCurrentNextThreshold();nextThresholdEl.textContent=format(nextThresh);toNext.textContent=`${format(clicks%nextThresh)} / ${format(nextThresh)}`;ownedCountEl.textContent=`Skins (unique): ${Object.keys(owned).length}`;dropsEl.textContent=format(dropsGiven);}
+function renderQuickInv(){quickInv.innerHTML='';const ids=Object.keys(owned).slice(0,4).map(Number);if(ids.length===0){quickInv.innerHTML='<div class="muted">Noch keine Skins</div>';return;}ids.forEach(id=>{const d=skinData(id);const tile=document.createElement('div');tile.className='skin-card';const thumb=document.createElement('div');thumb.className='skin-thumb';thumb.style.background=`linear-gradient(135deg,hsl(${d.hue} 90% 60%), hsl(${(d.hue+40)%360} 80% 50%))`;thumb.textContent='🍌';const info=document.createElement('div');info.style.fontSize='13px';const copies=owned[id]||0;info.innerHTML=`<div style="font-weight:600">${d.name}</div><div class="muted small">${d.rarity} • Kopien: ${copies}</div>`;tile.appendChild(thumb);tile.appendChild(info);tile.onclick=()=>{equipped=String(d.id);saveAll();renderAll();};quickInv.appendChild(tile);});}
+function renderEquipped(){if(equipped){const d=skinData(Number(equipped));equippedName.textContent=d.name;equippedThumb.style.background=`linear-gradient(135deg,hsl(${d.hue} 90% 60%), hsl(${(d.hue+40)%360} 80% 50%))`;equippedThumb.textContent='🍌';equippedIdEl.textContent=d.id;document.querySelectorAll('.skin-tile').forEach(t=>t.classList.remove('equipped'));const node=document.querySelector(`.skin-tile[data-id='${d.id}']`);if(node)node.classList.add('equipped');}else{equippedName.textContent='Standard Banana';equippedThumb.style.background='';equippedThumb.textContent='🍌';equippedIdEl.textContent='—';}}
+function buildGrid(){skinsGrid.innerHTML='';for(let i=1;i<=TOTAL_SKINS+SPECIAL_SKINS;i++){const d=skinData(i);const tile=document.createElement('div');tile.className='skin-tile';tile.dataset.id=d.id;const thumb=document.createElement('div');thumb.className='skin-thumb';thumb.style.width='64px';thumb.style.height='64px';thumb.style.borderRadius='12px';thumb.style.display='grid';thumb.style.placeItems='center';thumb.textContent='🍌';thumb.style.background=`linear-gradient(135deg,hsl(${d.hue} 90% 60%), hsl(${(d.hue+40)%360} 80% 50%))`;const name=document.createElement('div');name.style.fontWeight='600';name.style.fontSize='13px';name.textContent=d.name;const meta=document.createElement('div');meta.className='muted small';meta.textContent=d.rarity;const copies=owned[d.id]||0;const copiesEl=document.createElement('div');copiesEl.className='muted small';copiesEl.textContent=`Kopien: ${copies}`;const btn=document.createElement('button');btn.className='card';btn.style.cursor='pointer';btn.style.marginTop='6px';if(copies>0){btn.textContent='Ausrüsten';btn.disabled=false;btn.style.opacity=1;}else{btn.textContent='Nicht erhalten';btn.disabled=true;btn.style.opacity=0.5;}btn.onclick=(ev)=>{ev.stopPropagation();if(owned[d.id]){equipped=String(d.id);saveAll();renderAll();}};tile.onclick=()=>{if(owned[d.id]){equipped=String(d.id);saveAll();renderAll();}else{showPopup('Diesen Skin besitzt du noch nicht.')}};tile.appendChild(thumb);tile.appendChild(name);tile.appendChild(meta);tile.appendChild(copiesEl);tile.appendChild(btn);skinsGrid.appendChild(tile);}renderEquipped();}
+function renderAll(){renderStats();renderQuickInv();renderEquipped();document.querySelectorAll('.skin-tile').forEach(t=>{const id=t.dataset.id;const copies=owned[id]||0;const btn=t.querySelector('button');const copiesEl=t.querySelector('.muted.small');if(btn){if(copies>0){btn.textContent='Ausrüsten';btn.disabled=false;btn.style.opacity=1;}else{btn.textContent='Nicht erhalten';btn.disabled=true;btn.style.opacity=0.5;}}if(copiesEl)copiesEl.textContent=`Kopien: ${copies}`;});}
+
+/**********************
+ * CLICK
+ **********************/
+banana.addEventListener('click',()=>{const prev=clicks;clicks+=1;checkForDrops(prev,clicks);banana.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:140});saveAll();renderAll();});
+
+/**********************
+ * POPUP & CONFETTI
+ **********************/
+function showPopup(text){const el=document.createElement('div');el.style.position='fixed';el.style.left='50%';el.style.top='18%';el.style.transform='translateX(-50%)';el.style.padding='12px 16px';el.style.background='linear-gradient(180deg,#ffeaa7,#ffd166)';el.style.color='#081226';el.style.borderRadius='10px';el.style.boxShadow='0 8px 30px rgba(0,0,0,0.5)';el.style.zIndex=999;el.textContent=text;document.body.appendChild(el);setTimeout(()=>{el.style.transition='all .4s';el.style.opacity=0;el.style.transform='translateX(-50%) translateY(-10px)';},1600);setTimeout(()=>el.remove(),2200);}
+function playConfetti(){const c=document.getElementById('confetti');const ctx=c.getContext('2d');c.width=900;c.height=300;const pieces=[];for(let i=0;i<50;i++){pieces.push({x:450,y:40+Math.random()*40,vx:(Math.random()-0.5)*8,vy:Math.random()*6+2,r:Math.random()*5+2,color:`hsl(${Math.random()*360} 90% 60%)`});}let t=0;function frame(){ctx.clearRect(0,0,c.width,c.height);t++;pieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.25;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.r,p.r);});if(t<120)requestAnimationFrame(frame);else ctx.clearRect(0,0,c.width,c.height);}frame();}
+
+/**********************
+ * BUTTONS / MODAL
+ **********************/
+openSkinsBtn.addEventListener('click',()=>{modal.style.display='flex';});
+openCollectionBtn.addEventListener('click',()=>{modal.style.display='flex';window.scrollTo(0,0);});
+closeModalBtn.addEventListener('click',()=>{modal.style.display='none';});
+
+resetBtn.addEventListener('click',()=>{if(confirm('Reset lokal?')){localStorage.removeItem(STORAGE.clicks);localStorage.removeItem(STORAGE.owned);localStorage.removeItem(STORAGE.equipped);localStorage.removeItem(STORAGE.dropsGiven);localStorage.removeItem(STORAGE.coins);clicks=0;owned={};equipped='';dropsGiven=0;coins=0;buildGrid();renderAll();alert('Zurückgesetzt');}});
+
+convertDupesBtn.addEventListener('click',()=>{let gained=0;for(const idStr of Object.keys(owned)){const id=Number(idStr);const copies=owned[id]||0;if(copies>1){const extras=copies-1;gained+=extras*50;owned[id]=1;}}if(gained>0){coins+=gained;saveAll();renderAll();showPopup(`Du hast ${gained} Coins erhalten (Duplikate konvertiert).`);}else alert('Keine Duplikate zum Konvertieren.');});
+
+/**********************
+ * ADMIN SECRET (Konami code)
+ **********************/
+let keys=[];const adminCode=[38,38,40,40,37,39,37,39,66,65];
+document.addEventListener('keydown',e=>{keys.push(e.keyCode);if(keys.slice(-adminCode.length).toString()===adminCode.toString()){isAdmin=true;showPopup('ADMIN MODE ACTIVATED!');renderAdminPanel();}});
+
+function renderAdminPanel(){
+  if(!isAdmin)return;
+  const panel=document.createElement('div');panel.style.position='fixed';panel.style.right='18px';panel.style.top='18px';panel.style.background='linear-gradient(180deg,#ffd166,#ff9f1c)';panel.style.padding='12px';panel.style.borderRadius='12px';panel.style.zIndex=999;panel.id='admin-panel';
+  panel.innerHTML=`<div style="font-weight:600;margin-bottom:6px;color:#071226">ADMIN PANEL</div>
+  <button id="add-clicks" class="card" style="margin-bottom:4px;">+1000000 Klicks</button>
+  <button id="give-skin" class="card" style="margin-bottom:4px;">Skin an mich</button>
+  <button id="give-all" class="card" style="margin-bottom:4px;">Alle Skins an mich</button>
+  <button id="give-special" class="card" style="margin-bottom:4px;">Spezial-Skin an mich</button>`;
+  document.body.appendChild(panel);
+  document.getElementById('add-clicks').onclick=()=>{clicks+=1000000;saveAll();renderAll();showPopup('+1.000.000 Klicks!');};
+  document.getElementById('give-skin').onclick=()=>{const id=prompt('Skin ID 1–1010');if(!id)return;owned[id]=Number(owned[id]||0)+1;equipped=id;saveAll();renderAll();showPopup(`Skin #${id} erhalten!`);};
+  document.getElementById('give-all').onclick=()=>{for(let i=1;i<=TOTAL_SKINS;i++){owned[i]=1;}saveAll();renderAll();showPopup('Alle Skins erhalten!');};
+  document.getElementById('give-special').onclick=()=>{for(let i=TOTAL_SKINS+1;i<=TOTAL_SKINS+SPECIAL_SKINS;i++){owned[i]=1;}saveAll();renderAll();showPopup('Spezial-Skins erhalten!');};
+}
+
+/**********************
+ * INIT
+ **********************/
+function initializeGridAndUI(){buildGrid();renderAll();}
+initializeGridAndUI();
+
+/**********************
+ * ANTI-COPY
+ **********************/
+document.addEventListener('contextmenu',e=>e.preventDefault());
+['copy','cut','paste'].forEach(evt=>document.addEventListener(evt,e=>e.preventDefault()));
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['c','x','v','a','s'].includes(e.key.toLowerCase()))e.preventDefault();});
+</script>
+</body>
+</html>
